@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Testler – Kart Sayma</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; background: #f6f6f4; color: #222; }
+    h1 { font-size: 1.3rem; }
+    #summary { font-weight: 600; padding: .5rem .75rem; border-radius: 6px; display: inline-block; }
+    #summary.ok { background: #dff3e4; color: #1b6b34; }
+    #summary.fail { background: #fbe1e1; color: #9b1c1c; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 2px 0; }
+    li.pass::before { content: "✔ "; color: #1b6b34; }
+    li.fail::before { content: "✘ "; color: #9b1c1c; }
+    li.fail { color: #9b1c1c; }
+    pre { margin: 2px 0 6px 1.5rem; white-space: pre-wrap; font-size: 12px; }
+    h2 { font-size: 1rem; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Birim testleri (tarayıcı)</h1>
+  <p>Aynı testler komut satırında: <code>node --test</code></p>
+  <div id="summary">Çalışıyor…</div>
+  <div id="results"></div>
+
+  <script src="js/cards.js"></script>
+  <script src="js/count.js"></script>
+  <script src="js/truecount.js"></script>
+  <script src="js/strategy.js"></script>
+  <script src="js/deviations.js"></script>
+  <script src="js/strategy-drill.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/countdown.js"></script>
+  <script src="js/flash.js"></script>
+  <script src="tests/fixtures/strategy-tables.js"></script>
+  <script>
+    // Mini test koşucusu: Node'daki test()/assert arayüzünün kullanılan alt kümesi.
+    (function () {
+      'use strict';
+      var results = [];
+      var currentFile = '';
+
+      function AssertionError(msg) { this.message = msg; this.name = 'AssertionError'; }
+      AssertionError.prototype = Object.create(Error.prototype);
+
+      function fmt(v) { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+      function fail(msg, def) { throw new AssertionError(msg ? msg + ' – ' + def : def); }
+
+      function deepEq(a, b) {
+        if (Object.is(a, b)) return true;
+        if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+        if (Array.isArray(a) !== Array.isArray(b)) return false;
+        var ka = Object.keys(a), kb = Object.keys(b);
+        if (ka.length !== kb.length) return false;
+        return ka.every(function (k) { return Object.prototype.hasOwnProperty.call(b, k) && deepEq(a[k], b[k]); });
+      }
+
+      var assert = {
+        equal: function (a, b, msg) { if (!Object.is(a, b)) fail(msg, 'beklenen ' + fmt(b) + ', gelen ' + fmt(a)); },
+        notEqual: function (a, b, msg) { if (Object.is(a, b)) fail(msg, fmt(a) + ' olmamalıydı'); },
+        deepEqual: function (a, b, msg) { if (!deepEq(a, b)) fail(msg, 'derin eşitlik yok'); },
+        notDeepEqual: function (a, b, msg) { if (deepEq(a, b)) fail(msg, 'değerler eşit olmamalıydı'); },
+        ok: function (v, msg) { if (!v) fail(msg, 'doğru değer bekleniyordu, gelen ' + fmt(v)); },
+        throws: function (fn, msg) {
+          try { fn(); } catch (e) { return; }
+          fail(msg, 'hata fırlatması bekleniyordu');
+        }
+      };
+
+      function test(name, fn) {
+        try { fn(); results.push({ file: currentFile, name: name, ok: true }); }
+        catch (e) { results.push({ file: currentFile, name: name, ok: false, err: e && (e.stack || e.message) || String(e) }); }
+      }
+
+      window.BJTest = { test: test, assert: assert, BJ: window.BJ, fixtures: window.BJFixtures };
+      window.BJTestRunner = {
+        setFile: function (f) { currentFile = f; },
+        render: function () {
+          var out = document.getElementById('results');
+          var byFile = {};
+          results.forEach(function (r) { (byFile[r.file] = byFile[r.file] || []).push(r); });
+          Object.keys(byFile).forEach(function (f) {
+            var h = document.createElement('h2'); h.textContent = f; out.appendChild(h);
+            var ul = document.createElement('ul');
+            byFile[f].forEach(function (r) {
+              var li = document.createElement('li');
+              li.className = r.ok ? 'pass' : 'fail';
+              li.textContent = r.name;
+              if (!r.ok) { var pre = document.createElement('pre'); pre.textContent = r.err; li.appendChild(pre); }
+              ul.appendChild(li);
+            });
+            out.appendChild(ul);
+          });
+          var failed = results.filter(function (r) { return !r.ok; }).length;
+          var s = document.getElementById('summary');
+          s.className = failed ? 'fail' : 'ok';
+          s.textContent = (results.length - failed) + ' / ' + results.length + ' test geçti' + (failed ? ' – ' + failed + ' başarısız' : '');
+        }
+      };
+    })();
+  </script>
+
+  <!-- Test dosyaları: her yeni *.test.js buraya eklenir -->
+  <script>BJTestRunner.setFile('cards.test.js');</script>
+  <script src="tests/cards.test.js"></script>
+  <script>BJTestRunner.setFile('count.test.js');</script>
+  <script src="tests/count.test.js"></script>
+  <script>BJTestRunner.setFile('storage.test.js');</script>
+  <script src="tests/storage.test.js"></script>
+  <script>BJTestRunner.setFile('countdown.test.js');</script>
+  <script src="tests/countdown.test.js"></script>
+  <script>BJTestRunner.setFile('flash.test.js');</script>
+  <script src="tests/flash.test.js"></script>
+  <script>BJTestRunner.setFile('truecount.test.js');</script>
+  <script src="tests/truecount.test.js"></script>
+  <script>BJTestRunner.setFile('strategy.test.js');</script>
+  <script src="tests/strategy.test.js"></script>
+  <script>BJTestRunner.setFile('strategy-drill.test.js');</script>
+  <script src="tests/strategy-drill.test.js"></script>
+  <script>BJTestRunner.setFile('lessons.test.js');</script>
+  <script src="tests/lessons.test.js"></script>
+  <script>BJTestRunner.setFile('deviations.test.js');</script>
+  <script src="tests/deviations.test.js"></script>
+
+  <script>BJTestRunner.render();</script>
+</body>
+</html>
